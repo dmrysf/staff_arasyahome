@@ -19,7 +19,8 @@ namespace Arasya\Operations\Intelligence;
  *   delivery and Arasya holds no evidence of that collection. Never a verified sale; reported apart.
  * - `partial`: some money is proven, less than the advance.
  * - `no_charge`: the order total is zero (`cleared` by `zero_total`); no sale money exists.
- * - `unverified`: the source states no proven money yet (`waiting`).
+ * - `unverified`: the source states no proven money yet (`waiting`, or API 2.86.0 `cleared` by `advance_exempt`: the owner
+ *   exempted the cash-on-delivery order from the advance, nothing was received).
  * - `reversed`: a recorded payment was reversed later.
  * - `unknown`: the source sent no payment state (orders before the payment snapshot, other sources) or an inconsistent
  *   one. Never treated as zero and never as paid.
@@ -53,7 +54,7 @@ final class PaymentEvidence
             $state === 'cleared' && $basis === 'advance_collected' => self::ADVANCE_VERIFIED,
             $state === 'cleared' && $basis === 'zero_total' => self::NO_CHARGE,
             $state === 'partial' => self::PARTIAL,
-            $state === 'waiting' => self::UNVERIFIED,
+            $state === 'waiting' || ($state === 'cleared' && $basis === 'advance_exempt') => self::UNVERIFIED,
             default => self::UNKNOWN,
         };
     }

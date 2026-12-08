@@ -375,7 +375,8 @@ final readonly class CancellationSyncService
             FROM operational_orders o WHERE o.order_uuid = ?');
         $facts->execute([$orderUuid]);
         $fact = $facts->fetch(\PDO::FETCH_ASSOC) ?: [];
-        if (($fact['source_financial_state'] ?? null) === 'cleared' && ($fact['source_financial_basis'] ?? null) !== 'zero_total' || (float) ($fact['verified'] ?? 0) > 0 || (float) ($fact['received'] ?? 0) > 0) {
+        // API 2.86.0: `advance_exempt` (owner exemption, nothing received) is no money, like `zero_total`.
+        if (($fact['source_financial_state'] ?? null) === 'cleared' && !in_array($fact['source_financial_basis'] ?? null, ['zero_total', 'advance_exempt'], true) || (float) ($fact['verified'] ?? 0) > 0 || (float) ($fact['received'] ?? 0) > 0) {
             return 'money_received';
         }
         if (\Arasya\Operations\Confirmare\ConfirmareFinanceHolds::blocksProduction($this->pdo, $orderUuid)) {
