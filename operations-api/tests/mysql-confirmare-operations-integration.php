@@ -326,6 +326,11 @@ $finSend($cod('not_required'), ['state' => 'cleared', 'basis' => 'zero_total', '
 $check($conf($fin)['production_cleared'] === 1 && $missingOf($fin) === [], 'a verified final total of 0 needs no advance');
 $finSend($cod('not_required'), ['state' => 'cleared', 'basis' => 'zero_total', 'pricingFingerprint' => $finPrice('old')]);
 $check($conf($fin)['production_cleared'] === 0 && $missingOf($fin) === ['payment'], 'a clearance evaluated on another total never carries over');
+// API 2.86.0 (owner decision 2026-12-08): the shop's audited per-order advance exemption clears an unpaid COD order on its prices.
+$finSend($cod('not_required'), ['state' => 'cleared', 'basis' => 'advance_exempt', 'pricingFingerprint' => $finPrice('a')]);
+$check($conf($fin)['production_cleared'] === 1 && $missingOf($fin) === [], 'an owner advance exemption on the current prices clears the order');
+$finSend($cod('not_required'), ['state' => 'cleared', 'basis' => 'advance_exempt', 'pricingFingerprint' => $finPrice('old')]);
+$check($conf($fin)['production_cleared'] === 0 && $missingOf($fin) === ['payment'], 'an exemption evaluated on other prices never carries over');
 $finSend($cod('confirmed', 1), ['state' => 'cleared', 'basis' => 'online_payment', 'pricingFingerprint' => $finPrice('a')]);
 $check($missingOf($fin) === ['payment'], 'an online basis for a COD order is inconsistent and stays closed');
 $finSend($cod('confirmed', 1), ['state' => 'cleared', 'basis' => 'advance_collected', 'pricingFingerprint' => $finPrice('a')]);
@@ -630,6 +635,8 @@ $pdo->exec('UPDATE operational_orders SET workflow_cohort = NULL, workflow_cohor
 // An interrupted 036 (tables created, the ALTER not applied) completes on the next run.
 // 038 (and 039 on it) build on the 036 columns; take them off first and re-apply them after the 036 re-run.
 restorePreConfirmareSourceAccessTestSchema($pdo);
+// 066 replaced the 036 basis CHECK; put the 036 one back first.
+restorePreAdvanceExemptionTestSchema($pdo);
 $pdo->exec('ALTER TABLE order_confirmations DROP CONSTRAINT chk_order_confirmations_cleared, DROP FOREIGN KEY fk_order_confirmations_caller, DROP CONSTRAINT chk_order_confirmations_reason, DROP CONSTRAINT chk_order_confirmations_assigned_pending, DROP CONSTRAINT chk_order_confirmations_assignment,
     DROP FOREIGN KEY fk_order_confirmations_assignee, DROP KEY idx_order_confirmations_assignee, DROP COLUMN cleared_at, DROP COLUMN production_cleared, DROP COLUMN approved_review_fingerprint, DROP COLUMN confirmed_line_ids,
     DROP COLUMN call_confirmed_by_employee_uuid, DROP COLUMN call_confirmed_at, DROP COLUMN decision_reason_code, DROP COLUMN assignment_kind, DROP COLUMN assigned_at, DROP COLUMN assigned_employee_uuid');

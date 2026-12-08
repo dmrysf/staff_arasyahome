@@ -171,6 +171,7 @@ try {
     $expected[] = '063_operation_simplification.sql';
     $expected[] = '064_store_workspace.sql';
     $expected[] = '065_store_auto_invoice.sql';
+    $expected[] = '066_advance_exemption_basis.sql';
     if ($applied !== $expected) {
         throw new RuntimeException('An existing 001 schema did not apply exactly the pending migrations in order: ' . implode(', ', $applied));
     }

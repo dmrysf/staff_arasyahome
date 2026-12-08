@@ -150,7 +150,8 @@ final class ConfirmationClearance
     /** The financial condition of a Confirmare order, independent of the payment gate mode (see the class comment). */
     public static function financialOpen(?string $state, ?string $basis, ?string $evaluatedPricing, ?string $currentPricing, ?string $paymentMethod): bool
     {
-        $method = ['online_payment' => 'online', 'zero_total' => 'cod', 'advance_collected' => 'cod'][$basis ?? ''] ?? null;
+        // API 2.86.0: `advance_exempt` is a cash-on-delivery order the owner exempted from the advance (no money received).
+        $method = ['online_payment' => 'online', 'zero_total' => 'cod', 'advance_collected' => 'cod', 'advance_exempt' => 'cod'][$basis ?? ''] ?? null;
         return $state === 'cleared'
             && $method !== null
             && $evaluatedPricing !== null && $currentPricing !== null && hash_equals($currentPricing, $evaluatedPricing)
