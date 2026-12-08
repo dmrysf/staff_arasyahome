@@ -45,7 +45,8 @@ final class SourceOrderPayloadMapper
     public const FINANCIAL_ATTENTION = [...self::FINANCIAL_ATTENTION_OPEN, ...self::FINANCIAL_ATTENTION_CLEARED];
     /** Confirmare financial clearance (order.financial, API 2.38.0): states and bases only, never an amount. */
     public const FINANCIAL_STATES = ['cleared', 'waiting', 'partial', 'unknown'];
-    public const FINANCIAL_BASES = ['online_payment', 'zero_total', 'advance_collected'];
+    /** API 2.86.0: `advance_exempt`, an unpaid cash-on-delivery order the owner exempted from the advance (YD SOFT 2.37.0). */
+    public const FINANCIAL_BASES = ['online_payment', 'zero_total', 'advance_collected', 'advance_exempt'];
     private const SUBMISSION_KEYS = ['submittedAt', 'evidence'];
     private const PAYMENT_KEYS = ['method', 'advanceStatus', 'advanceRevision', 'advanceConfirmedAt', 'financing'];
     private const MAX_ADVANCE_REVISION = 1000000;

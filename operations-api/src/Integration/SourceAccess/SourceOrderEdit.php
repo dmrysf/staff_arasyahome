@@ -316,7 +316,7 @@ final class SourceOrderEdit
             $state = self::map($data['financialState'] ?? null);
             $out['financialState'] = [
                 'state' => self::choice($state['state'] ?? null, ['cleared', 'waiting', 'partial', 'unknown']),
-                'basis' => ($state['basis'] ?? null) === null ? null : self::choice($state['basis'], ['online_payment', 'zero_total', 'advance_collected']),
+                'basis' => ($state['basis'] ?? null) === null ? null : self::choice($state['basis'], \Arasya\Operations\Integration\SourceOrderPayloadMapper::FINANCIAL_BASES),
                 'attention' => ($state['attention'] ?? null) === null ? null : self::choice($state['attention'], \Arasya\Operations\Integration\SourceOrderPayloadMapper::FINANCIAL_ATTENTION),
             ];
         } else {

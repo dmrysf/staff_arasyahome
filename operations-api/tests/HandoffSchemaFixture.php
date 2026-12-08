@@ -1,9 +1,25 @@
 <?php
 declare(strict_types=1);
+/** Restore a pre-066 disposable test fixture (the 036 financial basis CHECK). NOT a deployment/rollback mechanism. */
+function restorePreAdvanceExemptionTestSchema(PDO $pdo): void
+{
+    if(!str_contains(strtolower((string)$pdo->query('SELECT DATABASE()')->fetchColumn()),'test')) throw new RuntimeException('Test database required.');
+    if(!$pdo->query("SELECT 1 FROM schema_migrations WHERE migration_name='066_advance_exemption_basis.sql'")->fetchColumn()) return;
+    $pdo->exec("UPDATE operational_orders SET source_financial_state = NULL, source_financial_basis = NULL, source_financial_pricing = NULL, source_financial_attention = NULL WHERE source_financial_basis = 'advance_exempt'");
+    if ((bool) $pdo->query("SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = DATABASE() AND table_name = 'operational_orders' AND constraint_name = 'chk_operational_orders_financial_basis_066'")->fetchColumn()) {
+        $pdo->exec('ALTER TABLE operational_orders DROP CONSTRAINT chk_operational_orders_financial_basis_066');
+    }
+    if (!(bool) $pdo->query("SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = DATABASE() AND table_name = 'operational_orders' AND constraint_name = 'chk_operational_orders_financial_basis'")->fetchColumn()) {
+        $pdo->exec("ALTER TABLE operational_orders ADD CONSTRAINT chk_operational_orders_financial_basis CHECK (source_financial_basis IS NULL OR source_financial_basis IN ('online_payment', 'zero_total', 'advance_collected'))");
+    }
+    $pdo->exec("DELETE FROM schema_migrations WHERE migration_name='066_advance_exemption_basis.sql'");
+}
+
 /** Restore a pre-065 disposable test fixture (no automatic invoice requests). NOT a deployment/rollback mechanism. */
 function restorePreStoreAutoInvoiceTestSchema(PDO $pdo): void
 {
     if(!str_contains(strtolower((string)$pdo->query('SELECT DATABASE()')->fetchColumn()),'test')) throw new RuntimeException('Test database required.');
+    restorePreAdvanceExemptionTestSchema($pdo);
     $pdo->exec('DROP TABLE IF EXISTS order_invoice_auto_requests');
     $pdo->exec("DELETE FROM schema_migrations WHERE migration_name='065_store_auto_invoice.sql'");
 }
@@ -282,6 +298,8 @@ function restorePreConfirmareOperationsTestSchema(PDO $pdo): void
 {
     if(!str_contains(strtolower((string)$pdo->query('SELECT DATABASE()')->fetchColumn()),'test')) throw new RuntimeException('Test database required.');
     restorePreConfirmareContactsTestSchema($pdo);
+    // 066 replaced the 036 basis CHECK; put the 036 one back first.
+    restorePreAdvanceExemptionTestSchema($pdo);
     if(!$pdo->query("SELECT 1 FROM schema_migrations WHERE migration_name='036_confirmare_operations.sql'")->fetchColumn()) return;
     // The four 036 tables stay (identity reads such as the employee view use the scope table at every schema level the
     // suites restore; CREATE TABLE IF NOT EXISTS keeps a re-run idempotent). Only the ALTER of 035's table is undone.

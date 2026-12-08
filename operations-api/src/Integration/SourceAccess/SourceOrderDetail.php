@@ -96,7 +96,7 @@ final class SourceOrderDetail
                 'paidRecorded' => self::bool($payment['paidRecorded'] ?? null),
                 'financial' => [
                     'state' => self::choice($financial['state'] ?? null, ['cleared', 'waiting', 'partial', 'unknown']),
-                    'basis' => ($financial['basis'] ?? null) === null ? null : self::choice($financial['basis'], ['online_payment', 'zero_total', 'advance_collected']),
+                    'basis' => ($financial['basis'] ?? null) === null ? null : self::choice($financial['basis'], \Arasya\Operations\Integration\SourceOrderPayloadMapper::FINANCIAL_BASES),
                 ],
                 'advance' => $advance === null ? null : self::advance($advance),
             ],
